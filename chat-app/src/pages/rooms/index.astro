@@ -1,0 +1,135 @@
+---
+import { getRooms } from '../../lib/db';
+import { themeVars, antiFlashScript, toggleButtonHtml, toggleButtonCss } from '../../lib/theme';
+
+const nickname = Astro.cookies.get('nickname')?.value;
+if (!nickname) return Astro.redirect('/');
+const rooms = await getRooms();
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatRoom — Rooms</title>
+  <script is:inline src="/js/htmx.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script set:html={antiFlashScript}></script>
+  <style set:html={themeVars}></style>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      color: var(--text);
+      transition: background 0.2s, color 0.2s;
+    }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 2rem 1rem; animation: fadeUp 0.3s ease; }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2.5rem; padding-right: 2.75rem; }
+    .logo { font-family: 'Space Mono', monospace; font-size: 1.25rem; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+    .logo span { color: var(--accent); }
+    .nick {
+      font-size: 0.8125rem;
+      color: var(--text-3);
+      background: var(--bg-3);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-family: 'Space Mono', monospace;
+    }
+    .section-title { font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-4); margin-bottom: 0.75rem; }
+    .room-list { display: flex; flex-direction: column; gap: 0.375rem; margin-bottom: 2rem; }
+    .room-link {
+      display: flex;
+      align-items: center;
+      gap: 0.875rem;
+      background: var(--bg-3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.875rem 1.125rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .room-link:hover { border-color: var(--accent); background: var(--bg-2); }
+    .room-hash { font-family: 'Space Mono', monospace; font-size: 1rem; color: var(--accent); font-weight: 700; flex-shrink: 0; }
+    .room-name { font-weight: 500; font-size: 0.9375rem; }
+    .room-id { font-family: 'Space Mono', monospace; font-size: 0.6875rem; color: var(--text-4); margin-left: auto; }
+    .create-card { background: var(--bg-3); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+    .create-title { font-size: 0.875rem; font-weight: 600; color: var(--text-2); margin-bottom: 0.875rem; }
+    .create-row { display: flex; gap: 0.5rem; }
+    .create-input {
+      flex: 1;
+      background: var(--bg-2);
+      border: 1px solid var(--border-2);
+      border-radius: 8px;
+      padding: 0.6rem 0.875rem;
+      font-size: 0.875rem;
+      color: var(--text);
+      outline: none;
+      font-family: 'DM Sans', sans-serif;
+      transition: border-color 0.15s, background 0.2s;
+    }
+    .create-input::placeholder { color: var(--text-5); }
+    .create-input:focus { border-color: var(--accent); }
+    .create-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.125rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-family: 'DM Sans', sans-serif;
+      white-space: nowrap;
+    }
+    .create-btn:hover { background: var(--accent-h); }
+    .empty { text-align: center; color: var(--text-4); padding: 1.5rem; font-size: 0.875rem; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  </style>
+  <style set:html={toggleButtonCss}></style>
+</head>
+<body>
+  <Fragment set:html={toggleButtonHtml} />
+
+  <div class="wrap">
+    <header>
+      <div class="logo">chat<span>_</span>room</div>
+      <div class="nick">{nickname}</div>
+    </header>
+
+    <div class="section-title">Rooms</div>
+    <div class="room-list">
+      {rooms.length === 0 && <div class="empty">No rooms yet. Create one below.</div>}
+      {rooms.map(room => (
+        <a href={`/rooms/${room.id}`} class="room-link">
+          <span class="room-hash">#</span>
+          <span class="room-name">{room.name}</span>
+          <span class="room-id">{room.id}</span>
+        </a>
+      ))}
+    </div>
+
+    <div class="create-card">
+      <div class="create-title">+ Create a room</div>
+      <form hx-post="/api/rooms" hx-swap="none" class="create-row">
+        <input
+          class="create-input"
+          name="name"
+          type="text"
+          placeholder="Room name…"
+          maxlength="32"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="create-btn">Create</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

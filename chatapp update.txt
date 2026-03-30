@@ -1,0 +1,7 @@
+tar -xzf chat-app.tar.gz
+cd chat-app
+npm run build && npm start
+
+npm install
+npm run build
+HOST=0.0.0.0 npm start

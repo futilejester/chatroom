@@ -1,0 +1,161 @@
+---
+import { themeVars, antiFlashScript, toggleButtonHtml, toggleButtonCss } from '../lib/theme';
+const nickname = Astro.cookies.get('nickname')?.value;
+if (nickname) return Astro.redirect('/rooms');
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatRoom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script set:html={antiFlashScript}></script>
+  <style set:html={themeVars}></style>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      transition: background 0.2s, color 0.2s;
+    }
+    .card {
+      background: var(--bg-3);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 25px 60px var(--shadow);
+      animation: fadeUp 0.4s ease;
+    }
+    .logo { font-family: 'Space Mono', monospace; font-size: 1.5rem; font-weight: 700; color: var(--text); margin-bottom: 0.25rem; letter-spacing: -0.02em; }
+    .logo span { color: var(--accent); }
+    .subtitle { color: var(--text-3); font-size: 0.875rem; margin-bottom: 2rem; font-weight: 300; }
+    .label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-4); margin-bottom: 0.5rem; }
+    .input {
+      width: 100%;
+      background: var(--bg-2);
+      border: 1px solid var(--border-2);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 0.9375rem;
+      color: var(--text);
+      outline: none;
+      font-family: 'Space Mono', monospace;
+      transition: border-color 0.15s, background 0.2s, color 0.2s;
+    }
+    .input::placeholder { color: var(--text-6); }
+    .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .input.error { border-color: #ef4444; animation: shake 0.3s ease; }
+    .btn {
+      width: 100%;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 0.8rem;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      margin-top: 0.75rem;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn:hover { background: var(--accent-h); }
+    .btn:active { transform: scale(0.98); }
+    .hint { font-size: 0.75rem; color: var(--text-5); margin-top: 0.5rem; }
+    .debug { font-size: 0.7rem; color: #ef4444; margin-top: 0.5rem; word-break: break-all; min-height: 1rem; }
+    .dots { display: flex; gap: 0.5rem; margin-bottom: 2rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  </style>
+  <style set:html={toggleButtonCss}></style>
+</head>
+<body>
+  <Fragment set:html={toggleButtonHtml} />
+
+  <div class="card">
+    <div class="dots">
+      <div class="dot" style="background:#ef4444"></div>
+      <div class="dot" style="background:#f59e0b"></div>
+      <div class="dot" style="background:#10b981"></div>
+    </div>
+    <div class="logo">chat<span>_</span>room</div>
+    <p class="subtitle">pick a handle. start talking.</p>
+
+    <form id="form">
+      <div class="label">Your nickname</div>
+      <input
+        id="input"
+        class="input"
+        name="nickname"
+        type="text"
+        placeholder="eg. alice_dev"
+        maxlength="24"
+        minlength="2"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="none"
+        spellcheck="false"
+        inputmode="text"
+        autofocus
+        required
+      />
+      <p class="hint">Letters, numbers, _ and - only · 2–24 chars</p>
+      <button type="submit" class="btn">Enter Chat →</button>
+      <p class="debug" id="debug"></p>
+    </form>
+  </div>
+
+  <script>
+    const form   = document.getElementById('form');
+    const input  = document.getElementById('input');
+    const debug  = document.getElementById('debug');
+
+    function showError(msg) {
+      debug.textContent = msg;
+      input.classList.add('error');
+      input.value = '';
+      input.placeholder = 'invalid nickname, try again';
+      setTimeout(() => {
+        input.classList.remove('error');
+        input.placeholder = 'eg. alice_dev';
+      }, 3000);
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nickname = input.value.trim();
+      if (!nickname) return;
+
+      // Use absolute URL so mobile browsers can't misroute it
+      const url = window.location.origin + '/api/nickname';
+      debug.textContent = 'Posting to: ' + url;
+
+      try {
+        const fd = new FormData();
+        fd.append('nickname', nickname);
+        const res = await fetch(url, { method: 'POST', body: fd });
+        debug.textContent = 'Response status: ' + res.status;
+        if (res.ok) {
+          window.location.href = window.location.origin + '/rooms';
+        } else {
+          const text = await res.text();
+          showError('Server said: ' + res.status + ' ' + text);
+        }
+      } catch (err) {
+        showError('Fetch error: ' + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
